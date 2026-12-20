@@ -1,6 +1,6 @@
 [package]
 name = "earfun-studio"
-version = "1.5.2"
+version = "1.6.0"
 edition = "2021"
 description = "Ứng dụng desktop điều khiển tai nghe EarFun Air Pro 4 (TW600) cho Windows và Ubuntu"
 license = "MIT"
@@ -29,6 +29,12 @@ uuid = "1.0"
 # winit's defaults, so explicitly restore its Adwaita titlebar on Linux.
 [target.'cfg(target_os = "linux")'.dependencies]
 winit = { version = "0.30", default-features = false, features = ["wayland-csd-adwaita"] }
+
+[target."cfg(windows)".dependencies]
+raw-window-handle = "0.6"
+windows = { version = "0.61", features = ["Win32_UI_WindowsAndMessaging", "Data_Xml_Dom", "UI_Notifications"] }
+tray-icon = { version = "0.21", default-features = false }
+winreg = { version = "0.55", default-features = false }
 
 [profile.release]
 opt-level = 3

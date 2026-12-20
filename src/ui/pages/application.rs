@@ -95,7 +95,7 @@ impl StudioApp {
                         ui.add(
                             egui::Label::new(
                                 RichText::new(
-                                    "Tự động quét và kết nối lại theo chu kỳ tăng dần (8–60 giây) khi tai nghe lấy ra khỏi hộp. Đóng cửa sổ sẽ giải phóng kênh BLE ngay.",
+                                    "Tự động quét và kết nối lại theo chu kỳ tăng dần (8–60 giây) khi tai nghe lấy ra khỏi hộp.",
                                 )
                                 .size(11.4)
                                 .color(pal.text_subtitle),
@@ -108,6 +108,60 @@ impl StudioApp {
 
             draw_row_divider(ui);
 
+            let mut preference = |id, title: &str, value: &mut bool, available| {
+                let mut changed = false;
+                setting_row(
+                    ui,
+                    34.0,
+                    |ui| {
+                        changed = toggle_switch(ui, id, value, available);
+                    },
+                    |ui| {
+                        ui.label(
+                            RichText::new(title)
+                                .font(font_semibold(13.5))
+                                .color(pal.text_primary),
+                        );
+                    },
+                );
+                changed
+            };
+            let save = preference(
+                "battery_alerts",
+                "Cảnh báo pin yếu ở mức 20% và 10%",
+                &mut self.settings.data.battery_alerts,
+                true,
+            );
+            #[cfg(windows)]
+            let save = {
+                let tray_changed = preference(
+                    "close_to_tray",
+                    "Thu xuống khay hệ thống khi đóng cửa sổ",
+                    &mut self.settings.data.close_to_tray,
+                    self.tray.is_some(),
+                );
+                let mut startup = self.startup.as_ref().copied().unwrap_or(false);
+                if preference(
+                    "startup",
+                    "Khởi động cùng Windows",
+                    &mut startup,
+                    !self.smoke && self.startup.is_ok(),
+                ) {
+                    match crate::ui::tray::set_startup(startup) {
+                        Ok(()) => self.startup = Ok(startup),
+                        Err(e) => self
+                            .show_notice(format!("Không đổi được tùy chọn khởi động: {e}"), true),
+                    }
+                }
+                if let Err(e) = &self.startup {
+                    ui.label(format!("Không đọc được tùy chọn khởi động: {e}"));
+                }
+                save || tray_changed
+            };
+            if save {
+                self.save_settings();
+            }
+            draw_row_divider(ui);
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing.x = 6.0;
                 ui.label(
@@ -350,7 +404,7 @@ impl StudioApp {
                         }
                     }
                     if secondary_button(ui, "Thoát ứng dụng", true).clicked() {
-                        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                        self.request_exit(ctx);
                     }
                 });
             },

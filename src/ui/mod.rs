@@ -7,6 +7,8 @@ pub mod icons;
 pub mod pages;
 mod shell;
 pub mod theme;
+#[cfg(windows)]
+mod tray;
 pub mod widgets;
 
 #[cfg(test)]
@@ -121,6 +123,13 @@ pub(crate) struct ConfirmModal {
 
 /// Main application state for EarFun Studio.
 pub struct StudioApp {
+    #[cfg(windows)]
+    tray: Option<tray::Tray>,
+    #[cfg(windows)]
+    startup: Result<bool, String>,
+    #[cfg(windows)]
+    exit_requested: bool,
+    battery_thresholds: [u8; 3],
     pub smoke: bool,
     pub smoke_step: usize,
     pub smoke_timer: Instant,
@@ -233,6 +242,13 @@ impl StudioApp {
 
         let mut app = Self {
             smoke,
+            #[cfg(windows)]
+            tray: None,
+            #[cfg(windows)]
+            startup: Ok(false),
+            battery_thresholds: [0; 3],
+            #[cfg(windows)]
+            exit_requested: false,
             smoke_step: 0,
             smoke_timer: Instant::now(),
             manual_query_pending: false,
@@ -278,6 +294,10 @@ impl StudioApp {
         };
 
         app.sync_eq_picker();
+        #[cfg(windows)]
+        if let Some(cc) = cc.filter(|_| !smoke) {
+            app.init_tray(cc);
+        }
 
         if !smoke {
             let core = app.backend.core.clone();
@@ -381,6 +401,7 @@ impl StudioApp {
             }
             BackendEvent::Connection(status) => {
                 if status == ConnectionStatus::Disconnected {
+                    self.battery_thresholds = [0; 3];
                     self.connection_generation += 1;
                     self.eq_sent_levels = None;
                     self.eq_sending_levels = None;
@@ -481,6 +502,40 @@ impl StudioApp {
                 self.logs.push_back(line);
             }
         }
+    }
+
+    fn request_exit(&mut self, ctx: &egui::Context) {
+        #[cfg(windows)]
+        {
+            self.exit_requested = true;
+        }
+        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+    }
+
+    fn battery_warning(&mut self) -> Option<String> {
+        if !self.settings.data.battery_alerts || !self.is_connected() {
+            self.battery_thresholds = [0; 3];
+            return None;
+        }
+        let mut warnings = Vec::new();
+        let readings = [
+            ("Trái", self.state.bat_l),
+            ("Phải", self.state.bat_r),
+            ("Hộp", self.state.bat_box),
+        ];
+        for (previous, (name, level)) in self.battery_thresholds.iter_mut().zip(readings) {
+            let Some(value) = level else { continue };
+            let threshold = match value {
+                0..=10 => 2,
+                11..=20 => 1,
+                _ => 0,
+            };
+            if threshold > *previous {
+                warnings.push(format!("{name} {value}%"));
+            }
+            *previous = threshold;
+        }
+        (!warnings.is_empty()).then(|| format!("Pin yếu: {}", warnings.join(" · ")))
     }
 
     fn process_events(&mut self) {
@@ -616,6 +671,17 @@ impl eframe::App for StudioApp {
         paint_window_background(ctx);
 
         self.process_events();
+        #[cfg(windows)]
+        self.update_tray(ctx);
+        if !self.smoke {
+            if let Some(message) = self.battery_warning() {
+                #[cfg(windows)]
+                if let Err(e) = tray::notify_battery(&message) {
+                    self.apply_backend_event(BackendEvent::Log(format!("Thông báo pin: {e}")));
+                }
+                self.set_notice(message, NoticeTone::Warning);
+            }
+        }
 
         if self.smoke {
             if self.smoke_timer.elapsed() >= Duration::from_millis(100) {
@@ -651,12 +717,25 @@ impl eframe::App for StudioApp {
         }
 
         if ctx.input(|i| i.viewport().close_requested()) && !self.shutting_down {
+            #[cfg(windows)]
+            if !self.exit_requested
+                && self.settings.data.close_to_tray
+                && self.tray.as_ref().is_some_and(tray::Tray::hide)
+            {
+                ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+                ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
+                return;
+            }
             self.shutting_down = true;
             self.settings.data.eq = self.eq_levels.clone();
             self.save_settings();
             self.backend.shutdown_blocking();
         }
 
+        #[cfg(windows)]
+        if self.tray.as_ref().is_some_and(tray::Tray::hidden) {
+            return;
+        }
         self.render_panels(ctx);
     }
 }

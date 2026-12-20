@@ -61,6 +61,9 @@
 
 ## Features
 
+- **Windows tray**: Check battery levels and the selected EQ, switch noise modes, toggle Game Mode, disconnect or quit. In **Ứng dụng**, optionally enable close-to-tray and launch at Windows sign-in. Disable launch at sign-in before moving or deleting the executable.
+- **Low battery alerts**: Opt in to alerts at 20% and 10% for each earbud and the case. Windows also sends desktop notifications. Ubuntu shows in-app alerts.
+
 - **Bluetooth LE Reliability**: Built on `btleplug` (WinRT BLE on Windows, BlueZ D-Bus on Ubuntu) with granular lifecycle phases (`ConnectionPhase`), stale adapter recovery, immediate notify-stream drop detection, and exponential auto-reconnect backoff (`8 → 16 → 32 → 60 s`).
 - **Active Noise Cancellation & Ambient Sound**: Switch between *Normal*, *ANC* (5 sub-modes), and *Ambient* (2 sub-modes), plus *Game Mode* (`<50 ms`) and *In-Ear Detection*.
 - **10-Band Equalizer**: Nonlinear 21-step TW600 gain table (`-6` to `+6 dB`), **30 EarFun + 2 Fernanda presets** extracted from APK `20.1.61`, interactive Bezier curve and center-origin faders, personal preset management, and JSON import/export (`earfun-studio.eq`).
@@ -79,7 +82,7 @@ Get prebuilt packages from [GitHub Releases](https://github.com/lnb2x/earfun-stu
 ## Compatibility
 
 - **CI-verified**: Windows 10/11 `x86_64` and Ubuntu 22.04 `x86_64` builds, unit/integration tests with mocked BLE, and headless 12-check Light/Dark smoke tests.
-- **Hardware verification**: Protocol matches EarFun Audio APK `20.1.61` and prior physical observations on firmware `TW600-3091_20250919_v0.4.1`; live Bluetooth hardware behavior in v1.5.2 is not exercised by CI runners.
+- **Hardware verification**: Protocol matches EarFun Audio APK `20.1.61` and prior physical observations on firmware `TW600-3091_20250919_v0.4.1`; live Bluetooth hardware behavior in v1.6.0 is not exercised by CI runners.
 - **ARM64**: Not built in release workflows.
 
 ## Quick Start

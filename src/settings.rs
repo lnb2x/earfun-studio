@@ -35,6 +35,10 @@ impl ThemeMode {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct SettingsData {
     pub auto_connect: bool,
+    #[serde(default)]
+    pub close_to_tray: bool,
+    #[serde(default)]
+    pub battery_alerts: bool,
     pub connection_policy_version: u8,
     pub last_mac: String,
     pub eq: Vec<i32>,
@@ -47,6 +51,8 @@ impl Default for SettingsData {
     fn default() -> Self {
         Self {
             auto_connect: true,
+            close_to_tray: false,
+            battery_alerts: false,
             connection_policy_version: 2,
             last_mac: String::new(),
             eq: vec![0; 10],
@@ -353,6 +359,18 @@ impl Settings {
                             } else {
                                 data.auto_connect = false;
                                 partial_corruption = true;
+                            }
+                        }
+                        for (key, dest) in [
+                            ("close_to_tray", &mut data.close_to_tray),
+                            ("battery_alerts", &mut data.battery_alerts),
+                        ] {
+                            if let Some(value) = map.get(key) {
+                                if let Some(flag) = value.as_bool() {
+                                    *dest = flag;
+                                } else {
+                                    partial_corruption = true;
+                                }
                             }
                         }
                         if let Some(mac_val) = map.get("last_mac") {

@@ -303,9 +303,14 @@ mod tests {
         assert_eq!(settings.data.last_mac, last_mac);
         assert_eq!(settings.data.eq, vec![2; 10]);
         assert_eq!(settings.data.presets["My EQ"], vec![3; 10]);
+        assert!(!settings.data.close_to_tray && !settings.data.battery_alerts);
         settings.data.auto_connect = false;
+        settings.data.close_to_tray = true;
+        settings.data.battery_alerts = true;
         settings.save().unwrap();
-        assert!(!Settings::new(Some(&path)).data.auto_connect);
+        let saved = Settings::new(Some(&path)).data;
+        assert!(!saved.auto_connect);
+        assert!(saved.close_to_tray && saved.battery_alerts);
         std::fs::remove_dir_all(dir).unwrap();
     }
 

@@ -61,6 +61,9 @@
 
 ## Tính năng
 
+- **[Tiện ích v1.6.0](docs/releases/v1.6.0.md)**: Trên Windows, nhấp biểu tượng khay hệ thống để xem pin, chuyển chế độ chống ồn hoặc bật/tắt chế độ chơi game. Trong **Ứng dụng**, có thể bật thu xuống khay khi đóng cửa sổ và khởi động cùng Windows. Chọn **Thoát** để đóng hẳn.
+- **Pin yếu**: Bật cảnh báo ở mức 20% và 10% cho tai trái, tai phải và hộp. Windows có thông báo hệ thống, Ubuntu hiển thị trong ứng dụng.
+
 - **Kết nối Bluetooth LE**: Dùng `btleplug` (WinRT BLE trên Windows và BlueZ D-Bus trên Ubuntu) với máy trạng thái kết nối chi tiết (`ConnectionPhase`), tự làm mới bộ thu `Adapter`, phát hiện rớt kênh notify tức thì và tự kết nối lại theo độ trễ tăng dần (`8 → 16 → 32 → 60 giây`).
 - **Chống ồn chủ động (ANC) & Xuyên âm**: Chuyển nhanh 3 nhóm (*Bình thường*, *Chống ồn ANC* với 5 mức, *Xuyên âm* với 2 mức), bật/tắt *Chế độ chơi game* (`<50ms`) và *Nhận biết đeo tai*.
 - **Equalizer 10 dải**: Tinh chỉnh từ `−6` đến `+6 dB` theo đúng bảng gain 21 mức phi tuyến của TW600; tích hợp **30 mẫu EarFun + 2 mẫu Fernanda** từ APK `20.1.61`; kéo điểm trên đồ thị Bezier hoặc thanh gạt tâm `0 dB`; lưu/đổi tên/xóa mẫu cá nhân và nhập/xuất JSON (`earfun-studio.eq`).

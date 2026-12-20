@@ -554,3 +554,32 @@ fn test_toggle_switch_supports_keyboard_space_and_enter() {
     assert!(changed);
     assert!(!state);
 }
+
+#[test]
+fn battery_alerts_are_per_component_and_threshold() {
+    let mut app = StudioApp::new(None, true, false);
+    app.state.bat_l = Some(20);
+    app.settings.data.battery_alerts = true;
+    assert_eq!(app.battery_warning(), None);
+    app.connection = ConnectionStatus::Connected;
+    assert_eq!(app.battery_warning().as_deref(), Some("Pin yếu: Trái 20%"));
+    app.state.bat_l = Some(19);
+    assert_eq!(app.battery_warning(), None);
+    app.state.bat_l = Some(10);
+    app.state.bat_r = Some(0);
+    app.state.bat_box = Some(21);
+    assert_eq!(
+        app.battery_warning().as_deref(),
+        Some("Pin yếu: Trái 10% · Phải 0%")
+    );
+    assert_eq!(app.battery_warning(), None);
+    app.state.bat_box = Some(15);
+    assert_eq!(app.battery_warning().as_deref(), Some("Pin yếu: Hộp 15%"));
+    app.state.bat_box = Some(90);
+    assert_eq!(app.battery_warning(), None);
+    app.state.bat_box = Some(20);
+    assert!(app.battery_warning().is_some());
+    app.settings.data.battery_alerts = false;
+    app.state.bat_box = Some(5);
+    assert_eq!(app.battery_warning(), None);
+}

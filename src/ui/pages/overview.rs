@@ -23,6 +23,20 @@ const AMBIENT_SUB_MODES: &[(&str, &str, u8)] = &[
 ];
 
 impl StudioApp {
+    pub(crate) fn set_noise(&self, key: &'static str, code: u8) {
+        let core = self.backend.core.clone();
+        self.backend
+            .spawn_task(async move { core.set_string_value(20, 21, code, "noise", key).await });
+    }
+
+    pub(crate) fn set_game(&self, enabled: bool) {
+        let core = self.backend.core.clone();
+        self.backend.spawn_task(async move {
+            core.set_bool_value(18, 19, u8::from(enabled), "game", enabled)
+                .await
+        });
+    }
+
     pub(crate) fn render_overview(&mut self, ui: &mut egui::Ui) {
         let p = ui_palette(ui);
         self.render_hero_summary(ui);
@@ -157,11 +171,7 @@ impl StudioApp {
                     );
 
                     if enabled && resp.clicked() && !is_active {
-                        let core = self.backend.core.clone();
-                        let k_owned = key.to_string();
-                        self.backend.spawn_task(async move {
-                            core.set_string_value(20, 21, code, "noise", &k_owned).await
-                        });
+                        self.set_noise(key, code);
                     }
                 }
             });
@@ -280,11 +290,7 @@ impl StudioApp {
                     },
                 );
                 if toggled {
-                    let core = self.backend.core.clone();
-                    self.backend.spawn_task(async move {
-                        core.set_bool_value(18, 19, u8::from(game_on), "game", game_on)
-                            .await
-                    });
+                    self.set_game(game_on);
                 }
             });
 
